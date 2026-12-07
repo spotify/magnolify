@@ -24,7 +24,6 @@ import org.scalacheck._
 import org.scalacheck.rng.Seed
 
 import scala.reflect._
-import java.net.URI
 
 class CogenDerivationSuite extends MagnolifySuite {
 
@@ -45,7 +44,7 @@ class CogenDerivationSuite extends MagnolifySuite {
   }
 
   import magnolify.scalacheck.TestArbitrary._
-  implicit val cogenUri: Cogen[URI] = Cogen(_.hashCode().toLong)
+  import magnolify.scalacheck.TestCogen.coUri
 
   test[Numbers]
   test[Required]
