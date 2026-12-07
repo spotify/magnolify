@@ -62,7 +62,8 @@ val scala212 = "2.12.20"
 val scalaDefault = scala213
 val scala3Projects = List(
   "shared",
-  "test"
+  "test",
+  "scalacheck"
 )
 
 // github actions
@@ -217,6 +218,17 @@ def supportsScala3(version: String, scala3Introduced: String): Boolean = {
   val (magMajor, magMinor) = CrossVersion.partialVersion(version).get
   val (s3Major, s3Minor) = CrossVersion.partialVersion(scala3Introduced).get
   magMajor >= s3Major && magMinor >= s3Minor
+}
+
+// scala 3 tests share imports with scala 2 that are not needed in scala 3 (shims, Buildable)
+val scala3TestSettings = Test / scalacOptions := {
+  val opts = (Test / scalacOptions).value
+  // silence warning.
+  // cat & origin are not valid categories and filter yet
+  CrossVersion.partialVersion(scalaVersion.value) match {
+    case Some((3, _)) => opts.filter(_ != "-Wunused:imports")
+    case _            => opts
+  }
 }
 
 val commonSettings = Seq(
@@ -387,15 +399,7 @@ lazy val test = project
       "org.scalameta" %% "munit-scalacheck" % munitScalacheckVersion % Test,
       "org.typelevel" %% "cats-core" % catsVersion % Test
     ),
-    Test / scalacOptions := {
-      val opts = (Test / scalacOptions).value
-      // silence warning.
-      // cat & origin are not valid categories and filter yet
-      CrossVersion.partialVersion(scalaVersion.value) match {
-        case Some((3, _)) => opts.filter(_ != "-Wunused:imports")
-        case _            => opts
-      }
-    }
+    scala3TestSettings
   )
 
 lazy val scalacheck = project
@@ -406,9 +410,11 @@ lazy val scalacheck = project
   )
   .settings(
     commonSettings,
+    crossScalaVersions := Seq(scala3, scala213, scala212),
     moduleName := "magnolify-scalacheck",
     description := "Magnolia add-on for ScalaCheck",
-    libraryDependencies += "org.scalacheck" %% "scalacheck" % scalacheckVersion % Provided
+    libraryDependencies += "org.scalacheck" %% "scalacheck" % scalacheckVersion % Provided,
+    scala3TestSettings
   )
 
 lazy val cats = project
