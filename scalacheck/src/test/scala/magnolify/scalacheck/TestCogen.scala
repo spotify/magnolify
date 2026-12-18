@@ -17,6 +17,7 @@
 package magnolify.scalacheck
 
 import magnolify.scalacheck.semiauto.CogenDerivation
+import magnolify.shared.UnsafeEnum
 import magnolify.test.ADT._
 import magnolify.test.JavaEnums
 import magnolify.test.Simple._
@@ -28,6 +29,14 @@ object TestCogen {
   // enum
   implicit lazy val coJavaEnum: Cogen[JavaEnums.Color] = Cogen(_.ordinal().toLong)
   implicit lazy val coScalaEnums: Cogen[ScalaEnums.Color.Type] = Cogen(_.id.toLong)
+  // Written by hand because deriving it fails on Scala 3; for the generic UnsafeEnum.Known[T]
+  // the compiler can't verify T at runtime, which gives an "unchecked" warning, which is fatal.
+  implicit def coUnsafeEnum[T](implicit co: Cogen[T]): Cogen[UnsafeEnum[T]] = Cogen { (seed, e) =>
+    e match {
+      case UnsafeEnum.Known(v)   => co.perturb(Cogen.cogenInt.perturb(seed, 0), v)
+      case UnsafeEnum.Unknown(v) => Cogen.cogenString.perturb(Cogen.cogenInt.perturb(seed, 1), v)
+    }
+  }
 
   // ADT
   implicit lazy val coNode: Cogen[Node] = CogenDerivation[Node]
